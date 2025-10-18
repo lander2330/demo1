@@ -1,0 +1,266 @@
+// demo1.ino
+// version 2025.10.17
+// Development Environment: Arduino IDE 2.3.6
+// Board: ESP32C6 Dev Module (specifically Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller)
+// Flash Size: 8MB(64Mb)
+// Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)
+
+// This project demonstrates how to use a cell phone, tablet, laptop, or desktop
+// as a wireless display and remote control for an ESP32 microcontroller.
+
+// This program starts a new wifi network named mywifi. Then, it starts the mywebserver web server.
+// Once both are started, a user on a cell phone, tablet, laptop, or desktop can join
+// the mywifi network and then use their web browser to navigate to http://mywebserver.local using 
+// their device as a display device and remote control to the ESP32 microcontroller running this program.
+//
+// In this demonstration, the web page displayed shows how long the ESP32 microcontroller 
+// has been running since it was powered on as well as web page controls and buttons so the user
+// can remotely change the ESP32 onboard RGB LED color and turn it on or off.
+//
+// The code provided can be easily adapted for other projects to display different
+// sensor information and remotely control relays, dimmers, motors etc.  
+
+#include <Arduino.h>
+
+#include <WiFi.h>
+#include <ESPAsyncWebServer.h>
+#include <ESPmDNS.h>
+
+AsyncWebServer server(80);
+
+int color = 1;
+bool onOff = false;
+char runTime[] = "00d:00h:00m:00s"; 
+
+#include <Adafruit_NeoPixel.h>
+constexpr uint8_t LED_PIN = 8;
+constexpr uint8_t NUM_LEDS = 1;
+Adafruit_NeoPixel rgbLed(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+struct RGB
+    {
+    uint8_t r, g, b;
+    };
+constexpr RGB BLACK = {0, 0, 0};
+constexpr RGB RED = {255, 0, 0};
+constexpr RGB GREEN = {0, 255, 0};
+constexpr RGB BLUE = {0, 0, 255};
+constexpr RGB WHITE = {255, 255, 255}; 
+
+const char WEBPAGE[] PROGMEM = R"=====(
+  <!DOCTYPE html>
+  <html lang="en">  
+  <head> 
+  <title>demo1</title> 
+  <meta http-equiv="Cache-control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache"> 
+  <style type="text/css">
+  h1 {font-size:40pt;text-align:center;}
+  table, th, td {border: 1px solid;}
+  table {font-size:32pt;width:80%;background-color:white;color:black;}
+  button{font-size:40pt;text-align:center;background-color:silver;width:40%;height:120pt;}
+  td {font-size:32pt;text-align:center;width:50%;height:120pt;}   
+  .listbox {font-size:32pt;text-align:center;width:100%;height:120pt;}
+  </style>
+  </head>
+  <body bgcolor=gray onload="updateWebpage()">
+  <center>
+  <h1>demo1</h1>
+  <br>  
+  <center>
+  <table>
+  <tr>
+  <td>Run Time</td>
+  <td id="runTimeId"></td>
+  </tr>
+  <tr>
+  <td>LED Color</td>
+  <td>
+  <select id="listboxId" class="listbox" onchange="changeColor(this.value)">   
+    <option value="1" selected>Red</option>
+    <option value="2">Green</option>
+    <option value="3">Blue</option>
+    <option value="4">White</option>
+  </select>
+  </td>
+  </tr>
+  </table>
+  <br>
+  <br>
+  <button onclick="buttonClickOff()">Off</button>
+  <button onclick="buttonClickOn()">On</button>  
+  </center>
+  <script>
+  function updateWebpage()
+    {
+    updateRequest("/update");
+    }
+  function changeColor(value)
+    {  
+    updateRequest("/changeColor?value="+value);
+    }    
+  function buttonClickOff()
+    {    
+    updateRequest("/buttonClickOff");
+    }
+  function buttonClickOn()
+    {  
+    updateRequest("/buttonClickOn");
+    }
+  function updateRequest(url)
+    {  
+    var xhttp = new XMLHttpRequest();     
+    xhttp.open("GET", url, true);
+    xhttp.onreadystatechange=xmlResponse;       
+    xhttp.send();
+    }
+  function xmlResponse()
+      {
+      if (this.readyState == 4 && this.status == 200)
+        {  
+        var xmlData = this.responseXML;      
+        var xmlElement = xmlData.getElementsByTagName("runTimeId");
+        var xmlValue = xmlElement[0].firstChild.nodeValue;
+        document.getElementById("runTimeId").innerHTML=xmlValue;
+        var listbox = document.getElementById('listboxId');
+        xmlElement = xmlData.getElementsByTagName("colorId");
+        var color = xmlElement[0].firstChild.nodeValue;
+        if (color == 1)
+          listbox.style.backgroundColor='red';
+        else if (color == 2)
+          listbox.style.backgroundColor='lightgreen';
+        else if (color == 3)
+          listbox.style.backgroundColor='lightblue'; 
+        else if (color == 4)
+          listbox.style.backgroundColor='white';                     
+        }      
+      }
+  </script>
+  </body>
+  </html>
+)=====";
+
+void setup()
+  {
+  rgbLed.begin();
+  ledColor(BLACK);  
+
+  // start a new wifi network named mywifi that can be accessed by cell phones, tablets, laptops, and desktops
+  IPAddress ip(192, 168, 4, 22);
+  IPAddress gateway(192, 168, 4, 9);
+  IPAddress subnet(255, 255, 255, 0);  
+  WiFi.mode(WIFI_AP);
+  WiFi.softAPConfig(ip, gateway, subnet);
+  delay(100);
+  WiFi.softAP("mywifi");
+  delay(100);
+
+  // web server event when the user initially navigate their web browser to http://mywebserver.local
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    request->send_P(200, "text/html", WEBPAGE);
+    });
+
+  // web server event immediately after WEBPAGE is loaded into the users web browser 
+  server.on("/update", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    changeColor();
+    sendResponse(request);           
+    });    
+
+  // web server event when the user selects a color from the webpage listbox containing color choices
+  server.on("/changeColor", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    char workColor[2];  
+    sprintf(workColor,"%s",request->arg("value"));
+    color = atoi(workColor);
+    changeColor();
+    sendResponse(request);           
+    });
+
+  // web server event when the user selects the webpage off button
+  server.on("/buttonClickOff", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    onOff = false;  
+    changeColor();  
+    sendResponse(request);           
+    }); 
+
+  // web server event when the user selects the webpage on button
+  server.on("/buttonClickOn", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    onOff = true;
+    changeColor();  
+    sendResponse(request);           
+    });        
+
+  // start this web server that can be accessed in a web browser by a user entering http://mywebserver.local
+  server.begin();
+  MDNS.begin("mywebserver");
+  MDNS.addService("http","tcp",80);
+  }
+
+// about every second, retrieve how many milliseconds the ESP32 has been running and format it to display later
+void loop()
+  {
+  getRuntime(runTime);  
+  delay(1000); 
+  }
+
+// retrieve ESP32 information
+void getRuntime(char* runTime)
+  {
+  unsigned long runMillis;
+  unsigned long runSeconds;
+  unsigned long runMinutes;
+  unsigned long runHours;
+  unsigned long runDays;  
+  runMillis = millis();
+  runDays = runMillis / (1000L*60L*60L*24L);
+  runMillis = runMillis % (1000L*60L*60L*24L);  
+  runHours = runMillis / (1000L*60L*60L);
+  runMillis = runMillis % (1000L*60L*60L);
+  runMinutes = runMillis / (1000L*60L);
+  runMillis = runMillis % (1000L*60L);    
+  runSeconds = runMillis / 1000L;
+  runMillis = runMillis % 1000L;
+  sprintf(runTime,"%02lu%s%02lu%s%02lu%s%02lu%s",runDays,"d:",runHours,"h:",runMinutes,"m:",runSeconds,"s");  
+  }  
+
+// the web server sends an xml response back to the user's web browser request 
+void sendResponse(AsyncWebServerRequest *request)
+    {
+    char xml[1024];
+    char buffer[256];
+    strcpy(xml, "<?xml version='1.0'?>\n");
+    strcat(xml, "<Data>\n");
+    sprintf(buffer, "<runTimeId>%s</runTimeId>\n", runTime);
+    strcat(xml, buffer);
+    sprintf(buffer, "<colorId>%d</colorId>\n", color);
+    strcat(xml, buffer);    
+    strcat(xml, "</Data>\n");
+    request->send_P(200, "text/xml", xml);
+    }
+
+// determine what led color the web browser user picked 
+void changeColor()
+  {
+  if (onOff == false)
+    ledColor(BLACK);  
+  else if (color == 1)
+    ledColor(RED);
+  else if (color == 2)
+    ledColor(GREEN);
+  else if (color == 3)
+    ledColor(BLUE);
+  else if (color == 4)
+    ledColor(WHITE); 
+  }    
+
+// change the ESP32 onboard rgb led color
+void ledColor(const RGB& color)
+  {
+  rgbLed.setPixelColor(0, rgbLed.Color(color.r, color.g, color.b));
+  rgbLed.show();
+  }
+  
