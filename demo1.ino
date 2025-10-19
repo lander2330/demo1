@@ -1,9 +1,4 @@
-// demo1.ino
-// version 2025.10.17
-// Development Environment: Arduino IDE 2.3.6
-// Board: ESP32C6 Dev Module (specifically Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller)
-// Flash Size: 8MB(64Mb)
-// Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)
+// demo1.ino 2025.10.18
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
 // as a wireless display and remote control for an ESP32 microcontroller.
@@ -263,4 +258,17 @@ void ledColor(const RGB& color)
   rgbLed.setPixelColor(0, rgbLed.Color(color.r, color.g, color.b));
   rgbLed.show();
   }
+
+// Development Environment: Arduino IDE 2.3.6
+// Board: ESP32C6 Dev Module (specifically Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller)
+// Flash Size: 8MB(64Mb)
+// Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)  
+
+// Using library WiFi at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\WiFi 
+// Using library Networking at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\Network 
+// Using library ESP Async WebServer at version 3.7.7 in folder: C:\Users\larry\OneDrive\Documents\Arduino\libraries\ESP_Async_WebServer 
+// Using library FS at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\FS 
+// Using library Async TCP at version 3.4.0 in folder: C:\Users\larry\OneDrive\Documents\Arduino\libraries\Async_TCP 
+// Using library ESPmDNS at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\ESPmDNS 
+// Using library Adafruit NeoPixel at version 1.12.5 in folder: C:\Users\larry\OneDrive\Documents\Arduino\libraries\Adafruit_NeoPixel   
   
