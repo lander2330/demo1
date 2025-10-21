@@ -1,5 +1,5 @@
 // Sketch: demo1.ino
-// Version: 2025.10.20
+// Version: 2025.10.21
 // Author: Larry Anderson
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
@@ -164,7 +164,7 @@ void setup()
   // web server event immediately after WEBPAGE is loaded into the users web browser 
   server.on("/update", HTTP_GET, [](AsyncWebServerRequest *request)
     {
-    getLedColor();
+    changeLedColor();
     sendResponse(request);           
     });    
 
@@ -174,7 +174,7 @@ void setup()
     char value[2];  
     sprintf(value,"%s",request->arg("value"));
     ledColor = atoi(value);
-    getLedColor();
+    changeLedColor();
     sendResponse(request);           
     });
 
@@ -182,7 +182,7 @@ void setup()
   server.on("/buttonClickOff", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     ledOn = false;  
-    getLedColor();  
+    changeLedColor();  
     sendResponse(request);           
     }); 
 
@@ -190,7 +190,7 @@ void setup()
   server.on("/buttonClickOn", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     ledOn = true;
-    getLedColor();  
+    changeLedColor();  
     sendResponse(request);           
     });        
 
@@ -244,8 +244,8 @@ void sendResponse(AsyncWebServerRequest *request)
     request->send_P(200, "text/xml", xml);
     }
 
-// get led color the web browser user picked 
-void getLedColor()
+// change led color based on web browser user input 
+void changeLedColor()
   {
   if (ledOn == false)
     setLedColor(BLACK);  
