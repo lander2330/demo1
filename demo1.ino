@@ -4,9 +4,12 @@
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
 // as a wireless display and remote control for an ESP32 microcontroller.
+// No wires between them, makes it possible to position the ESP32 based
+// hardware project a considerable distance away from the monitoring and
+// remote controlling device such as a portable cell phone, tablet, or laptop.
 
 // This program starts a new wifi network named mywifi. Then, it starts the mywebserver web server.
-// Once both are started, a user on a cell phone, tablet, laptop, or desktop can join
+// Once both are started, a user on a cell phone, tablet, laptop, or desktop with wifi can join
 // this mywifi network and then use their web browser to navigate to this mywebserver website using 
 // their device as a display device and remote control to the ESP32 microcontroller running this program.
 //
@@ -15,35 +18,56 @@
 // can remotely change the ESP32 onboard RGB LED color and turn it on or off.
 //
 // The code provided can be easily adapted for other projects to display different
-// sensor information and remotely control relays, dimmers, motors etc.  
+// sensor information and remotely control relays, dimmers, motors etc. 
+//
+// Three significant features in this sketch's implementation include:
+//
+// 1. This sketch using wifi access mode establishes a new independent wifi network 
+//    that does not require any connectivity to any other wired or wifi connections 
+//    such as modems and routers etc. The ESP32 could be running either standalone
+//    on a boat in the middle of the ocean or in a desert. Within wifi range,
+//    your cell phone, laptop, tablet, or desktop can connect to its mywifi 
+//    network to display ESP32 information and act as a remote control for it.
+//
+// 2. Using the multicase domain name system library, makes it possible for
+//    the web browser user to easily access the web server by 
+//    entering mywebserver.local opposed to an ip address like 192.168.4.22
+//
+// 3. Using the XML request and response protocol minimizes the volume of
+//    data exchanged by web browser and web server by eliminating having to
+//    send and process an entire web page on every user web page interaction.
+//    Web browers requests and their web server responses seem instant. 
+
 
 #include <Arduino.h>
 
-#include <WiFi.h>                 // wifi library      
-#include <ESPAsyncWebServer.h>    // web server library
-#include <ESPmDNS.h>              // multicast domain name system library 
+#include <WiFi.h>                   // wifi library      
+#include <ESPAsyncWebServer.h>      // web server library
+#include <ESPmDNS.h>                // multicast domain name system library 
 
 AsyncWebServer server(80);
 
-int ledColor = 1;
-bool ledOn = false;
-char runTime[] = "00d:00h:00m:00s"; 
+int ledColor = 1;                   // 1=red 2=green 3=blue 4=white
+bool ledOn = false;                 // false=off true=on
+char runTime[] = "00d:00h:00m:00s"; // days:hours:minutes:seconds
 
-#include <Adafruit_NeoPixel.h>
+#include <Adafruit_NeoPixel.h>      // rgbLed library
 constexpr uint8_t LED_PIN = 8;
 constexpr uint8_t NUM_LEDS = 1;
 Adafruit_NeoPixel rgbLed(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
+// just define the rgb led colors this sketch uses
 struct RGB
     {
     uint8_t r, g, b;
     };
-constexpr RGB BLACK = {0, 0, 0};
+constexpr RGB BLACK = {0, 0, 0};    // use black for off    
 constexpr RGB RED = {255, 0, 0};
 constexpr RGB GREEN = {0, 255, 0};
 constexpr RGB BLUE = {0, 0, 255};
 constexpr RGB WHITE = {255, 255, 255}; 
 
+// web server web page sent in response to web browser http://demo1.local request
 const char WEBPAGE[] PROGMEM = R"=====(
   <!DOCTYPE html>
   <html lang="en">  
@@ -51,6 +75,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
   <title>demo1</title> 
   <meta http-equiv="Cache-control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache"> 
+  <meta http-equiv="Expires" content="0">
   <style type="text/css">
   h1 {font-size:40pt;text-align:center;}
   table, th, td {border: 1px solid;}
@@ -66,10 +91,12 @@ const char WEBPAGE[] PROGMEM = R"=====(
   <br>  
   <center>
   <table>
+  <!-- display ESP32 run time showing how long it has been running since it was powered on -->
   <tr>
   <td>Run Time</td>
   <td id="runTimeId"></td>
   </tr>
+  <!-- display listbox that user can use to select desired onboard ESP32 LED color to be displayed -->
   <tr>
   <td>LED Color</td>
   <td>
@@ -84,26 +111,37 @@ const char WEBPAGE[] PROGMEM = R"=====(
   </table>
   <br>
   <br>
+  <!-- display buttons user click to turn the onboard ESP32 LED on and off --> 
   <button onclick="buttonClickOff()">Off</button>
   <button onclick="buttonClickOn()">On</button>  
   </center>
   <script>
+
+  <!-- invoked after user navigates web browser to http://demo1.local and initial web server web page has finished loading into web browser --> 
   function updateWebpage()
     {
     xmlRequest("/update");
     }
+
+  <!-- user picked color from listbox -->  
   function changeColor(value)
     {  
     xmlRequest("/changeColor?value="+value);
-    }    
+    } 
+
+  <!-- user pressed off button -->     
   function buttonClickOff()
     {    
     xmlRequest("/buttonClickOff");
     }
+
+  <!-- user pressed on button -->  
   function buttonClickOn()
     {  
     xmlRequest("/buttonClickOn");
     }
+
+  <!-- send xml request to web server -->  
   function xmlRequest(url)
     {  
     var xhttp = new XMLHttpRequest();     
@@ -111,6 +149,8 @@ const char WEBPAGE[] PROGMEM = R"=====(
     xhttp.onreadystatechange=xmlResponse;       
     xhttp.send();
     }
+
+  <!-- process the xml response sent by the web server to the web browser -->  
   function xmlResponse()
       {
       if (this.readyState == 4 && this.status == 200)
@@ -142,6 +182,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
 
 void setup()
   {
+  // initialize the Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller rgbLED to black (off)  
   rgbLed.begin();
   setLedColor(BLACK);  
 
@@ -202,7 +243,7 @@ void setup()
   MDNS.addService("http","tcp",80);
   }
 
-// about every second, retrieve information that will be displayed later in web browser update requests
+// about every second, retrieve information that will be displayed later in web browser xml responses
 void loop()
   {
   getRuntime(runTime);  
