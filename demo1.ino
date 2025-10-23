@@ -1,5 +1,5 @@
 // Sketch: demo1.ino
-// Version: 2025.10.21
+// Version: 2025.10.22
 // Author: Larry Anderson
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
@@ -23,20 +23,20 @@
 // Three significant features in this sketch's implementation include:
 //
 // 1. This sketch using wifi access mode establishes a new independent wifi network 
-//    that does not require any connectivity to any other wired or wifi connections 
-//    such as modems and routers etc. The ESP32 could be running either standalone
-//    on a boat in the middle of the ocean or in a desert. Within wifi range,
-//    your cell phone, laptop, tablet, or desktop can connect to its mywifi 
-//    network to display ESP32 information and act as a remote control for it.
+// that does not require any connectivity to any other wired or wifi connections 
+// such as modems and routers etc. The ESP32 could be running either standalone
+// on a boat in the middle of the ocean or in a desert. Within wifi range,
+// your cell phone, laptop, tablet, or desktop can connect to its mywifi 
+// network to display ESP32 information and act as a remote control for it.
 //
-// 2. Using the multicase domain name system library, makes it possible for
-//    the web browser user to easily access the web server by 
-//    entering mywebserver.local opposed to an ip address like 192.168.4.22
+// 2. Using the multicast domain name system library, makes it possible for
+// the web browser user to easily access the web server by 
+// entering mywebserver.local opposed to an ip address like 192.168.4.22
 //
 // 3. Using the XML request and response protocol minimizes the volume of
-//    data exchanged by web browser and web server by eliminating having to
-//    send and process an entire web page on every user web page interaction.
-//    Web browers requests and their web server responses seem instant. 
+// data exchanged by web browser and web server by eliminating having to
+// send and process an entire web page on every user web page interaction.
+// Web browers requests and their web server responses seem instant. 
 
 
 #include <Arduino.h>
@@ -67,7 +67,7 @@ constexpr RGB GREEN = {0, 255, 0};
 constexpr RGB BLUE = {0, 0, 255};
 constexpr RGB WHITE = {255, 255, 255}; 
 
-// web server web page sent in response to web browser http://demo1.local request
+// initial web server web page sent to web browser
 const char WEBPAGE[] PROGMEM = R"=====(
   <!DOCTYPE html>
   <html lang="en">  
@@ -117,7 +117,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
   </center>
   <script>
 
-  <!-- invoked after user navigates web browser to http://demo1.local and initial web server web page has finished loading into web browser --> 
+  <!-- invoked after user navigates web browser to demo1.local and initial web server web page has finished loading into web browser --> 
   function updateWebpage()
     {
     xmlRequest("/update");
@@ -182,7 +182,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
 
 void setup()
   {
-  // initialize the Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller rgbLED to black (off)  
+  // initialize the ESP32 RGB LED on the Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller rgbLED to black (off)  
   rgbLed.begin();
   setLedColor(BLACK);  
 
@@ -196,7 +196,7 @@ void setup()
   WiFi.softAP("mywifi");
   delay(100);
 
-  // web server event when user navigates their web browser to http://mywebserver.local or http://192.168.4.22
+  // web server event when user navigates their web browser to mywebserver.local or 192.168.4.22
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     request->send_P(200, "text/html", WEBPAGE);
@@ -238,7 +238,7 @@ void setup()
   // start this web server that can be accessed by a web browser
   server.begin();
 
-  // use multicast domain name system protocol so web browser user can enter http://mywebserver.local in place of http://192.168.4.22 
+  // use multicast domain name system protocol so web browser user can enter mywebserver.local in place of 192.168.4.22 
   MDNS.begin("mywebserver");
   MDNS.addService("http","tcp",80);
   }
@@ -307,7 +307,9 @@ void setLedColor(const RGB& color)
   rgbLed.show();
   }
 
-// Development Environment: Arduino IDE 2.3.6
+// Below shows my development environment
+// Microsoft Windows 10 
+// Arduino IDE 2.3.6
 // Board: ESP32C6 Dev Module (specifically Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller)
 // Flash Size: 8MB(64Mb)
 // Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)  
