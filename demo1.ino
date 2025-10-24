@@ -1,43 +1,40 @@
 // Sketch: demo1.ino
-// Version: 2025.10.22
+// Version: 2025.10.23
 // Author: Larry Anderson
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
 // as a wireless display and remote control for an ESP32 microcontroller.
-// No wires between them, makes it possible to position the ESP32 based
-// hardware project a considerable distance away from the monitoring and
-// remote controlling device such as a portable cell phone, tablet, or laptop.
+// No wires between them, makes it possible to monitor and control the ESP32
+// hardware from a distance away from the cell phone, tablet, laptop, etc.
 
-// This program starts a new wifi network named mywifi. Then, it starts the mywebserver web server.
+// This program starts a new wifi network. Then, it starts a web server.
 // Once both are started, a user on a cell phone, tablet, laptop, or desktop with wifi can join
-// this mywifi network and then use their web browser to navigate to this mywebserver website using 
-// their device as a display device and remote control to the ESP32 microcontroller running this program.
+// the wifi network and then use their web browser to navigate to the web server website using 
+// their device as a display device and remote control for the ESP32 microcontroller running this program.
 //
 // In this demonstration, the web page displayed shows how long the ESP32 microcontroller 
 // has been running since it was powered on as well as web page controls and buttons so the user
 // can remotely change the ESP32 onboard RGB LED color and turn it on or off.
 //
-// The code provided can be easily adapted for other projects to display different
-// sensor information and remotely control relays, dimmers, motors etc. 
+// The code provided can be easily adapted for other projects to display different ESP32 attached
+// sensor information and remotely control its relays, dimmers, motors etc. 
 //
-// Three significant features in this sketch's implementation include:
+// Three significant features in this program's implementation include:
 //
 // 1. This sketch using wifi access mode establishes a new independent wifi network 
 // that does not require any connectivity to any other wired or wifi connections 
 // such as modems and routers etc. The ESP32 could be running either standalone
 // on a boat in the middle of the ocean or in a desert. Within wifi range,
-// your cell phone, laptop, tablet, or desktop can connect to its mywifi 
+// your cell phone, laptop, tablet, or desktop can connect to its wifi 
 // network to display ESP32 information and act as a remote control for it.
 //
 // 2. Using the multicast domain name system library, makes it possible for
-// the web browser user to easily access the web server by 
-// entering mywebserver.local opposed to an ip address like 192.168.4.22
+// the web browser user to easily access the web server by entering 
+// a simpler name opposed to an ip address like 192.168.4.22
 //
 // 3. Using the XML request and response protocol minimizes the volume of
-// data exchanged by web browser and web server by eliminating having to
+// data exchanged by the web browser and web server by eliminating having to
 // send and process an entire web page on every user web page interaction.
-// Web browers requests and their web server responses seem instant. 
-
 
 #include <Arduino.h>
 
@@ -56,7 +53,7 @@ constexpr uint8_t LED_PIN = 8;
 constexpr uint8_t NUM_LEDS = 1;
 Adafruit_NeoPixel rgbLed(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
-// just define the rgb led colors this sketch uses
+// define the rgb led colors this sketch uses
 struct RGB
     {
     uint8_t r, g, b;
@@ -68,6 +65,10 @@ constexpr RGB BLUE = {0, 0, 255};
 constexpr RGB WHITE = {255, 255, 255}; 
 
 // initial web server web page sent to web browser
+// the web page consists of a combination of different web page languages including
+// 1. html
+// 2. css
+// 3. javascript
 const char WEBPAGE[] PROGMEM = R"=====(
   <!DOCTYPE html>
   <html lang="en">  
@@ -96,7 +97,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
   <td>Run Time</td>
   <td id="runTimeId"></td>
   </tr>
-  <!-- display listbox that user can use to select desired onboard ESP32 LED color to be displayed -->
+  <!-- display a listbox that user can use to select desired onboard ESP32 LED color to be displayed -->
   <tr>
   <td>LED Color</td>
   <td>
@@ -117,31 +118,31 @@ const char WEBPAGE[] PROGMEM = R"=====(
   </center>
   <script>
 
-  <!-- invoked after user navigates web browser to demo1.local and initial web server web page has finished loading into web browser --> 
+  <!-- execute when the user initially navigates web browser to web server and the web page has finished loading into the web browser --> 
   function updateWebpage()
     {
     xmlRequest("/update");
     }
 
-  <!-- user picked color from listbox -->  
+  <!-- execute when the user picks a color from the listbox -->  
   function changeColor(value)
     {  
     xmlRequest("/changeColor?value="+value);
     } 
 
-  <!-- user pressed off button -->     
+  <!-- execute when the user clicks the off button -->     
   function buttonClickOff()
     {    
     xmlRequest("/buttonClickOff");
     }
 
-  <!-- user pressed on button -->  
+  <!-- execute when the user clicks the on button -->  
   function buttonClickOn()
     {  
     xmlRequest("/buttonClickOn");
     }
 
-  <!-- send xml request to web server -->  
+  <!-- send xml request to the web server -->  
   function xmlRequest(url)
     {  
     var xhttp = new XMLHttpRequest();     
@@ -150,7 +151,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
     xhttp.send();
     }
 
-  <!-- process the xml response sent by the web server to the web browser -->  
+  <!-- process the xml response sent by the web server to the web browser xml request -->  
   function xmlResponse()
       {
       if (this.readyState == 4 && this.status == 200)
@@ -238,12 +239,12 @@ void setup()
   // start this web server that can be accessed by a web browser
   server.begin();
 
-  // use multicast domain name system protocol so web browser user can enter mywebserver.local in place of 192.168.4.22 
-  MDNS.begin("mywebserver");
+  // use multicast domain name system protocol so web browser user can access web server by its name opposed to its ip address 
+  MDNS.begin("mywebserver");          // web browser user enters mywebserver.local opposed to 192.168.4.22
   MDNS.addService("http","tcp",80);
   }
 
-// about every second, retrieve information that will be displayed later in web browser xml responses
+// about every second, retrieve information that will be delivered and displayed later as responses to future web browser xml requests
 void loop()
   {
   getRuntime(runTime);  
