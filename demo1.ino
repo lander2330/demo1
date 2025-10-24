@@ -3,9 +3,9 @@
 // Author: Larry Anderson
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
-// as a wireless display and remote control for an ESP32 microcontroller.
-// No wires between them, makes it possible to monitor and control the ESP32
-// hardware from a distance away from the cell phone, tablet, laptop, etc.
+// device as a wireless display and remote control for an ESP32 microcontroller.
+// No wires between them, makes it possible to conveniently monitor and control the ESP32
+// hardware from a distance of several feet away from the device.
 
 // This program starts a new wifi network. Then, it starts a web server.
 // Once both are started, a user on a cell phone, tablet, laptop, or desktop with wifi can join
