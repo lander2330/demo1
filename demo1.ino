@@ -63,7 +63,7 @@ constexpr RGB GREEN = {0, 255, 0};
 constexpr RGB BLUE = {0, 0, 255};
 constexpr RGB WHITE = {255, 255, 255}; 
 
-// define the initial web server web page sent to the web browser
+// below define the initial web server web page sent to the web browser
 // the web page consists of a combination of different web page languages including
 // 1. html
 // 2. css
@@ -85,7 +85,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
   .ledColor {font-size:32pt;text-align:center;width:100%;height:120pt;}
   </style>
   </head>
-  <body bgcolor=gray onload="updateWebpage()">
+  <body bgcolor=gray onload="update()">
   <center>
   <h1>demo1</h1>
   <br>  
@@ -117,8 +117,8 @@ const char WEBPAGE[] PROGMEM = R"=====(
   </center>
   <script>
 
-  <!-- execute when the user initially navigates web browser to web server and the web page has finished loading into the web browser --> 
-  function updateWebpage()
+  <!-- execute when the user initially navigates the web browser to the web server and the web page has finished loading into the web browser --> 
+  function update()
     {
     xmlRequest("/update");
     }
@@ -152,29 +152,29 @@ const char WEBPAGE[] PROGMEM = R"=====(
 
   <!-- process the xml response sent by the web server to the web browser xml request -->  
   function xmlResponse()
-      {
-      if (this.readyState == 4 && this.status == 200)
-        {  
-        <!-- update the web page run time -->  
-        var xmlData = this.responseXML;      
-        var xmlElement = xmlData.getElementsByTagName("runTimeId");
-        var xmlValue = xmlElement[0].firstChild.nodeValue;
-        document.getElementById("runTimeId").innerHTML=xmlValue;
+    {
+    if (this.readyState == 4 && this.status == 200)
+      {  
+      <!-- update the web page run time -->  
+      var xmlData = this.responseXML;      
+      var xmlElement = xmlData.getElementsByTagName("runTimeId");
+      var xmlValue = xmlElement[0].firstChild.nodeValue;
+      document.getElementById("runTimeId").innerHTML=xmlValue;
 
-        <!-- update the web page listbox background color --> 
-        var ledColor = document.getElementById('ledColorId');
-        xmlElement = xmlData.getElementsByTagName("ledColorId");
-        xmlValue = xmlElement[0].firstChild.nodeValue;
-        if (xmlValue == 1)
-          ledColor.style.backgroundColor='red';
-        else if (xmlValue == 2)
-          ledColor.style.backgroundColor='lightgreen';
-        else if (xmlValue == 3)
-          ledColor.style.backgroundColor='lightblue'; 
-        else if (xmlValue == 4)
-          ledColor.style.backgroundColor='white';                     
-        }      
-      }
+      <!-- update the web page listbox background color --> 
+      var ledColor = document.getElementById('ledColorId');
+      xmlElement = xmlData.getElementsByTagName("ledColorId");
+      xmlValue = xmlElement[0].firstChild.nodeValue;
+      if (xmlValue == 1)
+        ledColor.style.backgroundColor='red';
+      else if (xmlValue == 2)
+        ledColor.style.backgroundColor='lightgreen';
+      else if (xmlValue == 3)
+        ledColor.style.backgroundColor='lightblue'; 
+      else if (xmlValue == 4)
+        ledColor.style.backgroundColor='white';                     
+      }      
+    }
   </script>
   </body>
   </html>
