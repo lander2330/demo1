@@ -1,5 +1,5 @@
 // Sketch: demo1.ino
-// Version: 2025.10.23
+// Version: 2025.10.24
 // Author: Larry Anderson
 
 // This project demonstrates how to use a cell phone, tablet, laptop, or desktop
@@ -36,24 +36,23 @@
 // data exchanged by the web browser and web server by eliminating having to
 // send and process an entire web page on every user web page interaction.
 
+// include the libraries accessed by this program
 #include <Arduino.h>
-
 #include <WiFi.h>                   // wifi library      
 #include <ESPAsyncWebServer.h>      // web server library
-#include <ESPmDNS.h>                // multicast domain name system library 
+#include <ESPmDNS.h>                // multicast domain name system library
+#include <Adafruit_NeoPixel.h>      // rgb led library 
 
+// define global variables accessed by this program 
 AsyncWebServer server(80);
-
 int ledColor = 1;                   // 1=red 2=green 3=blue 4=white
 bool ledOn = false;                 // false=off true=on
 char runTime[] = "00d:00h:00m:00s"; // days:hours:minutes:seconds
 
-#include <Adafruit_NeoPixel.h>      // rgbLed library
+// define variables used to control the rgb led color
 constexpr uint8_t LED_PIN = 8;
 constexpr uint8_t NUM_LEDS = 1;
 Adafruit_NeoPixel rgbLed(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
-
-// define the rgb led colors this sketch uses
 struct RGB
     {
     uint8_t r, g, b;
@@ -64,7 +63,7 @@ constexpr RGB GREEN = {0, 255, 0};
 constexpr RGB BLUE = {0, 0, 255};
 constexpr RGB WHITE = {255, 255, 255}; 
 
-// initial web server web page sent to web browser
+// define the initial web server web page sent to the web browser
 // the web page consists of a combination of different web page languages including
 // 1. html
 // 2. css
@@ -112,7 +111,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
   </table>
   <br>
   <br>
-  <!-- display buttons user click to turn the onboard ESP32 LED on and off --> 
+  <!-- display buttons the user clicks to turn the onboard ESP32 LED on and off --> 
   <button onclick="buttonClickOff()">Off</button>
   <button onclick="buttonClickOn()">On</button>  
   </center>
@@ -142,7 +141,7 @@ const char WEBPAGE[] PROGMEM = R"=====(
     xmlRequest("/buttonClickOn");
     }
 
-  <!-- send xml request to the web server -->  
+  <!-- send an xml request to the web server -->  
   function xmlRequest(url)
     {  
     var xhttp = new XMLHttpRequest();     
@@ -187,7 +186,7 @@ void setup()
   rgbLed.begin();
   setLedColor(BLACK);  
 
-  // start a new wifi network named mywifi that can be accessed by cell phones, tablets, laptops, and desktops
+  // start a new wifi network that can be accessed by cell phones, tablets, laptops, or desktops
   IPAddress ip(192, 168, 4, 22);
   IPAddress gateway(192, 168, 4, 9);
   IPAddress subnet(255, 255, 255, 0);  
@@ -197,20 +196,20 @@ void setup()
   WiFi.softAP("mywifi");
   delay(100);
 
-  // web server event when user navigates their web browser to mywebserver.local or 192.168.4.22
+  // execute when the user navigates their web browser to mywebserver.local or 192.168.4.22
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     request->send_P(200, "text/html", WEBPAGE);
     });           
 
-  // web server event immediately after WEBPAGE is loaded into the users web browser 
+  // execute immediately after the WEBPAGE is loaded into the users web browser 
   server.on("/update", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     changeLedColor();
     sendResponse(request);           
     });    
 
-  // web server event when the user selects a color from the webpage listbox containing led color choices
+  // execute when the user selects a color from the webpage listbox
   server.on("/changeColor", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     char value[2];  
@@ -220,7 +219,7 @@ void setup()
     sendResponse(request);           
     });
 
-  // web server event when the user selects the webpage off button
+  // execute when the user selects the webpage off button
   server.on("/buttonClickOff", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     ledOn = false;  
@@ -228,7 +227,7 @@ void setup()
     sendResponse(request);           
     }); 
 
-  // web server event when the user selects the webpage on button
+  // execute when the user selects the webpage on button
   server.on("/buttonClickOn", HTTP_GET, [](AsyncWebServerRequest *request)
     {
     ledOn = true;
@@ -236,15 +235,15 @@ void setup()
     sendResponse(request);           
     });        
 
-  // start this web server that can be accessed by a web browser
+  // to initially start the web server so it is ready to be accessed by a web browser
   server.begin();
 
-  // use multicast domain name system protocol so web browser user can access web server by its name opposed to its ip address 
+  // use the multicast domain name system protocol so a web browser user can access the web server by its name opposed to its ip address 
   MDNS.begin("mywebserver");          // web browser user enters mywebserver.local opposed to 192.168.4.22
   MDNS.addService("http","tcp",80);
   }
 
-// about every second, retrieve information that will be delivered and displayed later as responses to future web browser xml requests
+// execute about every second to retrieve information that will be delivered and displayed later as responses to future web browser xml requests
 void loop()
   {
   getRuntime(runTime);  
@@ -271,7 +270,7 @@ void getRuntime(char* runTime)
   sprintf(runTime,"%02lu%s%02lu%s%02lu%s%02lu%s",runDays,"d:",runHours,"h:",runMinutes,"m:",runSeconds,"s");  
   }  
 
-// the web server sends an xml response back to the user's web browser xml request 
+// have the web server send an xml response back to the user's web browser xml request 
 void sendResponse(AsyncWebServerRequest *request)
     {
     char xml[1024];
@@ -301,20 +300,19 @@ void changeLedColor()
     setLedColor(WHITE); 
   }    
 
-// set the ESP32 onboard rgb led color
+// set the ESP32's onboard rgb led color
 void setLedColor(const RGB& color)
   {
   rgbLed.setPixelColor(0, rgbLed.Color(color.r, color.g, color.b));
   rgbLed.show();
   }
 
-// Below shows my development environment
+// show my software development environment
 // Microsoft Windows 10 
 // Arduino IDE 2.3.6
 // Board: ESP32C6 Dev Module (specifically Espressif Systems ESP32-C6-DEVKITC-1-N8 Microcontroller)
 // Flash Size: 8MB(64Mb)
-// Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)  
-
+// Partition Scheme: 8M with spiffs (3MB APP/1.5MB SPIFFS)
 // Using library WiFi at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\WiFi 
 // Using library Networking at version 3.3.0 in folder: C:\Users\larry\AppData\Local\Arduino15\packages\esp32\hardware\esp32\3.3.0-alpha1\libraries\Network 
 // Using library ESP Async WebServer at version 3.7.7 in folder: C:\Users\larry\OneDrive\Documents\Arduino\libraries\ESP_Async_WebServer 
