@@ -1,5 +1,4 @@
 # demo1
-demo1
 
 This project demonstrates how to use a cell phone, tablet, laptop, or desktop
 as a wireless display and remote control for an ESP32 microcontroller.
